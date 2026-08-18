@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 영문법 & 에세이 튜터 (Grammar AI Tutor)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f5ff',
+                            100: '#e0ebff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .pulse-subtle {
+            animation: pulse-border 2s infinite;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(59, 130, 246, 0.4); }
+            50% { border-color: rgba(124, 58, 237, 0.8); }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 bg-slate-50 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Top Header Navigation -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <span id="apiStatusBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span> Gemini AI 작동 중
+                </span>
+                <button id="apiKeyToggleBtn" class="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 rounded-lg transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-key text-amber-500"></i> API 키 설정
+                </button>
+                <button id="clearBtn" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> 초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- AI Accuracy Disclaimer Banner -->
+    <div class="bg-amber-50/90 border-b border-amber-200/80 px-4 py-2 text-amber-900 shadow-inner">
+        <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 text-xs font-medium text-center">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 shrink-0"></i>
+            <span><b>안내:</b> AI의 분석 및 교정 결과는 100% 정확하지 않을 수 있으며 오류가 발생할 수 있으니 참고용으로 활용해 주세요.</span>
+        </div>
+    </div>
+
+    <!-- API Key Settings Banner -->
+    <div id="apiKeyBanner" class="hidden bg-slate-900 text-white border-b border-slate-800 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-key text-amber-400 text-sm"></i>
+                <span><b>Gemini API Key 설정:</b> 개인 API 키를 입력하면 전용 할당량으로 안정적으로 검사할 수 있습니다. (미입력 시 기본 키 활용)</span>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative w-full sm:w-72">
+                    <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full px-3 py-1.5 pr-8 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none font-mono">
+                    <button id="toggleMaskBtn" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                        <i class="fa-regular fa-eye text-xs"></i>
+                    </button>
+                </div>
+                <button id="saveApiKeyBtn" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg shrink-0 transition-colors">
+                    저장
+                </button>
+                <button id="removeApiKeyBtn" class="px-2.5 py-1.5 bg-slate-800 hover:bg-rose-900/50 text-slate-400 hover:text-rose-300 border border-slate-700 rounded-lg shrink-0 transition-colors" title="키 삭제">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT PANEL: Input & Settings (5 Cols on large screen) -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <label for="inputText" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-nib text-blue-600"></i> 영어 문장 또는 에세이 입력
+                    </label>
+                    <span id="charCounter" class="text-xs text-slate-400 font-mono">0자 / 0단어</span>
+                </div>
+
+                <div class="relative">
+                    <textarea id="inputText" rows="9" 
+                        class="w-full p-4 text-slate-800 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-all placeholder:text-slate-400 font-sans resize-none"
+                        placeholder="검사하고 싶은 영문 문장이나 에세이를 입력하세요.&#10;예: She don't likes apples because it are too sour."></textarea>
+                </div>
+
+                <!-- Target Tone & Audience Options -->
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">작성 목적/스타일</label>
+                        <select id="targetTone" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-700 focus:ring-2 focus:ring-blue-500">
+                            <option value="General Student Essay">학생 에세이 / 숙제</option>
+                            <option value="Casual Conversation">일상 회화 / 메시지</option>
+                            <option value="Academic Writing">학술 / 시험 (TOEFL, IELTS)</option>
+                            <option value="Business Mail">비즈니스 / 이메일</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">설명 난이도</label>
+                        <select id="explanationLevel" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-700 focus:ring-2 focus:ring-blue-500">
+                            <option value="Middle/High School Level">중·고등학생 눈높이 (친절함)</option>
+                            <option value="Beginner">기초 (문법 용어 최소화)</option>
+                            <option value="Advanced Grammar">고급 (세부 문법 구조 분석)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button id="analyzeBtn" class="w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>문법 검사 및 원리 분석하기</span>
+                </button>
+
+                <!-- Example Presets for quick test -->
+                <div class="pt-2 border-t border-slate-100">
+                    <span class="text-xs font-medium text-slate-400 block mb-2">💡 예시 문장 클릭해서 테스트해보기:</span>
+                    <div class="flex flex-col gap-1.5">
+                        <button class="preset-btn text-left text-xs bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200/80 rounded-lg p-2 transition-colors text-slate-600 truncate"
+                            data-text="She don't likes apples because it are too sour and she have no money to buy it.">
+                            📌 <b>단문 오류:</b> "She don't likes apples because it are..."
+                        </button>
+                        <button class="preset-btn text-left text-xs bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200/80 rounded-lg p-2 transition-colors text-slate-600 truncate"
+                            data-text="In last weekend, I am went to the library for study English. Although it was raining heavy, but I walked there. The librarian give me many good books who helped me a lot.">
+                            📌 <b>에세이 오류:</b> "In last weekend, I am went to the library for study..."
+                        </button>
+                        <button class="preset-btn text-left text-xs bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200/80 rounded-lg p-2 transition-colors text-slate-600 truncate"
+                            data-text="Nowadays many student thinks that social media is harmful for young people. I am agree with this statement because students spends too much time on their phones instead of study.">
+                            📌 <b>학생 에세이:</b> "Nowadays many student thinks that social media..."
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Log Box -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex-1 min-h-[160px] flex flex-col">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                    <span><i class="fa-solid fa-clock-rotate-left mr-1"></i> 최근 검사 기록</span>
+                    <button id="clearHistoryBtn" class="text-[11px] text-slate-400 hover:text-red-500">기록 삭제</button>
+                </h3>
+                <div id="historyList" class="flex-1 overflow-y-auto max-h-[180px] space-y-1.5 pr-1">
+                    <p class="text-xs text-slate-400 italic text-center py-6">최근 검사한 문장이 여기에 저장됩니다.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Analysis Output & Tutor Explanations (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- Initial Empty State -->
+            <div id="emptyState" class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[480px]">
+                <div class="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 mb-4 text-3xl">
+                    <i class="fa-solid fa-file-pen"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-2">문장을 입력하고 검사를 시작하세요</h3>
+                <p class="text-slate-500 text-sm max-w-md leading-relaxed mb-6">
+                    영어 문장을 왼쪽 상자에 입력하면 AI가 문법 오류를 정확히 찾아내어 <br>
+                    <span class="font-semibold text-blue-600">틀린 이유, 문법적 원리, 원어민 표현</span>을 한눈에 알기 쉽게 설명해 드립니다.
+                </p>
+                <div class="grid grid-cols-3 gap-3 max-w-md w-full text-left text-xs">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <i class="fa-solid fa-check-circle text-emerald-500 mb-1 block text-base"></i>
+                        <span class="font-bold text-slate-700 block">오류 명확 교정</span>
+                        <span class="text-slate-400">철자/시제/주어동사 일치</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <i class="fa-solid fa-book-bookmark text-indigo-500 mb-1 block text-base"></i>
+                        <span class="font-bold text-slate-700 block">문법 원리 해설</span>
+                        <span class="text-slate-400">학생 맞춤 친절한 한글 설명</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <i class="fa-solid fa-comments text-amber-500 mb-1 block text-base"></i>
+                        <span class="font-bold text-slate-700 block">자연스러운 표현</span>
+                        <span class="text-slate-400">원어민 스타일 패러프레이징</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[480px]">
+                <div class="relative w-16 h-16 mb-6">
+                    <div class="absolute inset-0 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-blue-600">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-1">AI 튜터가 영문법을 분석 중입니다...</h3>
+                <p class="text-sm text-slate-500" id="loadingTip">문맥 파악 및 문법 규칙 대조 중</p>
+            </div>
+
+            <!-- Results Container -->
+            <div id="resultsContainer" class="hidden flex-col gap-5">
+
+                <!-- Overall Summary Header Card -->
+                <div class="bg-gradient-to-r from-slate-900 to-indigo-950 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 text-slate-800/20 text-9xl font-bold select-none pointer-events-none">
+                        Aa
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 relative z-10">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-1 block">분석 결과 리포트</span>
+                            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-square-poll-vertical text-blue-400"></i> 문학/문법 건강도
+                            </h2>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 text-center">
+                                <span class="text-2xl font-black text-amber-400" id="scoreValue">85</span>
+                                <span class="text-xs text-slate-300 block">/ 100점</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p id="summaryText" class="text-sm text-slate-300 leading-relaxed bg-white/5 p-3.5 rounded-xl border border-white/10 relative z-10">
+                        기본적인 전달력은 양호하지만, 주어-동사 수일치와 전치사 쓰임에서 몇 가지 수정이 필요합니다.
+                    </p>
+                </div>
+
+                <!-- Corrected Text Banner -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check text-emerald-500"></i> 최종 완벽 수정문
+                        </h3>
+                        <div class="flex items-center gap-2">
+                            <button id="speakBtn" class="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1">
+                                <i class="fa-solid fa-volume-high text-blue-500"></i> 발음 듣기
+                            </button>
+                            <button id="copyCorrectedBtn" class="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i> 복사
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="correctedTextDisplay" class="p-4 bg-emerald-50/50 border border-emerald-200/80 rounded-xl text-slate-800 text-base leading-relaxed font-medium">
+                        <!-- Corrected output text goes here -->
+                    </div>
+                </div>
+
+                <!-- Detailed Error Cards List -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass-chart text-rose-500"></i>
+                            정밀 교정 및 심화 문법 원리 해설 (<span id="errorCountTag" class="text-rose-600 font-bold">0</span>개 감지)
+                        </h3>
+                    </div>
+
+                    <div id="errorCardsList" class="space-y-4">
+                        <!-- Dynamic Error Item Cards will be injected here -->
+                    </div>
+                </div>
+
+                <!-- Natural Rephrasing Suggestions -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-sparkles text-amber-500"></i> 원어민 스타일 자연스러운 대안 표현
+                    </h3>
+                    <div id="naturalSuggestionsList" class="space-y-2">
+                        <!-- Dynamic Natural Suggestions injected here -->
+                    </div>
+                </div>
+
+                <!-- Key Grammar Takeaways for Students -->
+                <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-5 shadow-sm flex flex-col gap-3">
+                    <h3 class="text-sm font-bold text-indigo-900 flex items-center gap-2">
+                        <i class="fa-solid fa-lightbulb text-indigo-600"></i> 오늘의 영문법 핵심 요약 노트
+                    </h3>
+                    <ul id="keyLearningsList" class="list-disc list-inside space-y-1.5 text-xs text-indigo-800 leading-relaxed font-medium">
+                        <!-- Dynamic learning points -->
+                    </ul>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 z-50 text-xs">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toastMsg">클립보드에 복사되었습니다.</span>
+    </div>
+
+    <script>
+        // DOM Elements
+        const inputText = document.getElementById('inputText');
+        const charCounter = document.getElementById('charCounter');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const targetTone = document.getElementById('targetTone');
+        const explanationLevel = document.getElementById('explanationLevel');
+
+        // API Key Menu DOM Elements
+        const apiKeyToggleBtn = document.getElementById('apiKeyToggleBtn');
+        const apiKeyBanner = document.getElementById('apiKeyBanner');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+        const removeApiKeyBtn = document.getElementById('removeApiKeyBtn');
+        const toggleMaskBtn = document.getElementById('toggleMaskBtn');
+        const apiStatusBadge = document.getElementById('apiStatusBadge');
+        
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const loadingTip = document.getElementById('loadingTip');
+
+        const scoreValue = document.getElementById('scoreValue');
+        const summaryText = document.getElementById('summaryText');
+        const correctedTextDisplay = document.getElementById('correctedTextDisplay');
+        const errorCardsList = document.getElementById('errorCardsList');
+        const errorCountTag = document.getElementById('errorCountTag');
+        const naturalSuggestionsList = document.getElementById('naturalSuggestionsList');
+        const keyLearningsList = document.getElementById('keyLearningsList');
+        
+        const speakBtn = document.getElementById('speakBtn');
+        const copyCorrectedBtn = document.getElementById('copyCorrectedBtn');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        let currentAnalysisResult = null;
+        let historyArray = JSON.parse(localStorage.getItem('grammar_history') || '[]');
+
+        // Character & Word Counter
+        inputText.addEventListener('input', updateCounter);
+        function updateCounter() {
+            const text = inputText.value.trim();
+            const charCount = text.length;
+            const wordCount = text ? text.split(/\s+/).filter(Boolean).length : 0;
+            charCounter.textContent = `${charCount}자 / ${wordCount}단어`;
+        }
+
+        // Preset Button Clicks
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                inputText.value = btn.getAttribute('data-text');
+                updateCounter();
+                inputText.focus();
+            });
+        });
+
+        // Clear All Input
+        clearBtn.addEventListener('click', () => {
+            inputText.value = '';
+            updateCounter();
+            emptyState.classList.remove('hidden');
+            loadingState.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+        });
+
+        // Analyze Button Event Listener
+        analyzeBtn.addEventListener('click', async () => {
+            const query = inputText.value.trim();
+            if (!query) {
+                showToast('검사할 영문 문장을 입력해주세요.', 'warning');
+                inputText.focus();
+                return;
+            }
+
+            // UI State change
+            emptyState.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+
+            const tips = [
+                '문맥과 주어-동사 관계 분석 중...',
+                '시제 및 수일치 오류 검출 중...',
+                '학생 눈높이에 맞는 한글 설명 생성 중...',
+                '원어민 표현 대안 추천 준비 중...'
+            ];
+            let tipIdx = 0;
+            const tipInterval = setInterval(() => {
+                loadingTip.textContent = tips[tipIdx % tips.length];
+                tipIdx++;
+            }, 1200);
+
+            try {
+                const analysisData = await requestGeminiGrammarAnalysis(query, targetTone.value, explanationLevel.value);
+                clearInterval(tipInterval);
+
+                loadingState.classList.add('hidden');
+                resultsContainer.classList.remove('hidden');
+
+                currentAnalysisResult = analysisData;
+                renderAnalysisResult(analysisData);
+                saveToHistory(query, analysisData);
+
+            } catch (err) {
+                clearInterval(tipInterval);
+                loadingState.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                console.error(err);
+                showToast('분석 도중 오류가 발생했습니다. 다시 시도해 주세요.', 'error');
+            }
+        });
+
+        // Call Gemini API (gemini-3-flash-preview)
+        async function requestGeminiGrammarAnalysis(text, tone, level) {
+            const systemPrompt = `You are an expert, highly thorough English Grammar Tutor specialized in teaching Korean students.
+Your client is a student learning English. Your goal is to perform a granular, exhaustive, sentence-by-sentence analysis of the input text.
+
+Target Tone: ${tone}
+Explanation Level: ${level}
+
+CRITICAL INSTRUCTIONS FOR ACCURACY AND DEPTH:
+1. EXHAUSTIVE ERROR DETECTION & ACCURATE COUNTING:
+   - Carefully inspect every single word, article (a/an/the), preposition, tense, subject-verb agreement, spelling, punctuation, word order, and phrasing.
+   - DO NOT skip minor errors (e.g. missing articles, capitalization, comma errors, slight preposition misuses).
+   - Separate distinct errors into individual items in the 'errors' array so that the array length PRECISELY equals the total number of errors found. Do not lump multiple unrelated errors into a single item.
+
+2. IN-DEPTH KOREAN EXPLANATION (긴 첨삭 및 상세 설명):
+   - Provide a deep, comprehensive, educational explanation IN KOREAN for each error.
+   - Explain WHY it was wrong, breaking down the sentence structure (주어, 동사, 목적어, 수식어 관계).
+   - Explain common pitfalls for Korean learners (e.g., 직역 오류, 한국어-영어 간 시제 차이, 관사 누락 등).
+   - Provide clear step-by-step guidance on how to avoid this mistake in future writing.
+
+3. STRUCTURED JSON SCHEMA REQUIREMENTS:
+   - overallScore: Integer 0-100.
+   - correctedText: Full corrected English text with perfect grammar.
+   - summary: Detailed overall evaluation in Korean (3-4 sentences covering writing strengths, primary weakness patterns, and targeted advice).
+   - errors: Array of ALL detected errors.
+     * original: exact incorrect snippet from user input.
+     * correction: correct version.
+     * type: Error category in Korean (e.g., 주어-동사 수일치, 시제 및 조동사, 관사/명사, 전치사 선택, 문장 구조/품사, 어휘/표현).
+     * severity: "필수 교정" (Critical grammar error) OR "표현 개선" (Natural style recommendation).
+     * explanation: Thorough, long, educational Korean explanation (at least 3-4 detailed sentences).
+     * rule: Clear summary of the underlying English grammar rule in Korean.
+     * exampleSentence: A brand new English example sentence applying the correct rule, with Korean translation (e.g. "She doesn't like milk. (그녀는 우유를 좋아하지 않는다.)").
+   - naturalSuggestions: Array of 2-3 native-speaker level natural alternatives.
+   - keyLearnings: Array of 3-5 key takeaways/grammar rules for the student to memorize.`;
+
+            const userPrompt = `Please perform an exhaustive grammar check and deep feedback for the following text:\n\n"${text}"`;
+
+            // Get User API Key or fallback to runtime default
+            const customApiKey = (localStorage.getItem('gemini_api_key') || '').trim();
+            const apiKey = customApiKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [{ text: userPrompt }]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            overallScore: { type: "INTEGER" },
+                            correctedText: { type: "STRING" },
+                            summary: { type: "STRING" },
+                            errors: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        original: { type: "STRING" },
+                                        correction: { type: "STRING" },
+                                        type: { type: "STRING" },
+                                        severity: { type: "STRING" },
+                                        explanation: { type: "STRING" },
+                                        rule: { type: "STRING" },
+                                        exampleSentence: { type: "STRING" }
+                                    },
+                                    required: ["original", "correction", "type", "severity", "explanation", "rule", "exampleSentence"]
+                                }
+                            },
+                            naturalSuggestions: {
+                                type: "ARRAY",
+                                items: { type: "STRING" }
+                            },
+                            keyLearnings: {
+                                type: "ARRAY",
+                                items: { type: "STRING" }
+                            }
+                        },
+                        required: ["overallScore", "correctedText", "summary", "errors", "naturalSuggestions", "keyLearnings"]
+                    }
+                }
+            };
+
+            // Implement Backoff fetch
+            let response;
+            let retries = 3;
+            let delay = 1000;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+
+            if (!response || !response.ok) {
+                throw new Error(`API Request failed with status ${response?.status}`);
+            }
+
+            const data = await response.json();
+            const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            
+            if (!jsonText) {
+                throw new Error("Invalid response format from Gemini API");
+            }
+
+            return JSON.parse(jsonText);
+        }
+
+        // Render Response Data into UI
+        function renderAnalysisResult(data) {
+            // 1. Score & Summary
+            scoreValue.textContent = data.overallScore ?? 90;
+            summaryText.textContent = data.summary || "문법 분석이 완료되었습니다.";
+
+            // Dynamic color for score
+            if (data.overallScore >= 90) {
+                scoreValue.className = "text-2xl font-black text-emerald-400";
+            } else if (data.overallScore >= 70) {
+                scoreValue.className = "text-2xl font-black text-amber-400";
+            } else {
+                scoreValue.className = "text-2xl font-black text-rose-400";
+            }
+
+            // 2. Corrected Text
+            correctedTextDisplay.textContent = data.correctedText || "";
+
+            // 3. Render Error Cards
+            errorCardsList.innerHTML = '';
+            const errors = data.errors || [];
+            errorCountTag.textContent = errors.length;
+
+            if (errors.length === 0) {
+                errorCardsList.innerHTML = `
+                    <div class="p-6 text-center bg-emerald-50/60 border border-emerald-200 rounded-xl">
+                        <i class="fa-solid fa-circle-check text-emerald-500 text-3xl mb-2"></i>
+                        <h4 class="font-bold text-emerald-900 text-sm">오류가 발견되지 않았습니다!</h4>
+                        <p class="text-xs text-emerald-700 mt-1">완벽하고 자연스러운 영문입니다. 잘하셨어요!</p>
+                    </div>
+                `;
+            } else {
+                errors.forEach((err, idx) => {
+                    const isCritical = err.severity === '필수 교정' || !err.severity;
+                    const card = document.createElement('div');
+                    card.className = "p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 transition-all shadow-xs flex flex-col gap-3";
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${isCritical ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
+                                    <i class="fa-solid ${isCritical ? 'fa-triangle-exclamation text-rose-600' : 'fa-lightbulb text-amber-600'} mr-1.5 text-[11px]"></i> 
+                                    ${escapeHtml(err.type || '문법 오류')}
+                                </span>
+                                <span class="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-md">
+                                    ${escapeHtml(err.severity || '필수 교정')}
+                                </span>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 font-mono">오류 #${idx + 1} / 총 ${errors.length}개</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 my-1 text-xs font-mono">
+                            <div class="p-3 rounded-xl bg-rose-50/90 border border-rose-200/80 text-rose-950 flex items-start gap-2.5">
+                                <i class="fa-solid fa-circle-xmark text-rose-500 text-sm mt-0.5 shrink-0"></i>
+                                <div class="w-full">
+                                    <span class="text-[10px] uppercase font-bold text-rose-600 block mb-0.5 tracking-wider">입력한 문장 (Incorrect)</span>
+                                    <span class="line-through decoration-rose-500 font-medium text-slate-800 break-words">${escapeHtml(err.original)}</span>
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-50/90 border border-emerald-200/80 text-emerald-950 flex items-start gap-2.5">
+                                <i class="fa-solid fa-circle-check text-emerald-600 text-sm mt-0.5 shrink-0"></i>
+                                <div class="w-full">
+                                    <span class="text-[10px] uppercase font-bold text-emerald-600 block mb-0.5 tracking-wider">올바른 교정 (Correct)</span>
+                                    <span class="font-bold text-emerald-900 break-words">${escapeHtml(err.correction)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Extended Educational Explanation -->
+                        <div class="space-y-2.5 text-xs text-slate-700 font-sans pt-1">
+                            <div class="p-3.5 bg-white rounded-xl border border-slate-200/80 leading-relaxed space-y-1.5 shadow-2xs">
+                                <p class="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+                                    <i class="fa-solid fa-graduation-cap text-blue-600"></i> 왜 틀렸을까요? (상세 분석)
+                                </p>
+                                <p class="text-slate-700 leading-relaxed text-[12.5px]">${escapeHtml(err.explanation)}</p>
+                            </div>
+
+                            ${err.rule ? `
+                            <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-100 text-indigo-950 text-xs">
+                                <strong class="text-indigo-900 block mb-0.5"><i class="fa-solid fa-book-bookmark text-indigo-600 mr-1"></i> 핵심 문법 규칙:</strong>
+                                <span>${escapeHtml(err.rule)}</span>
+                            </div>` : ''}
+
+                            ${err.exampleSentence ? `
+                            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-amber-950 text-xs font-mono">
+                                <strong class="text-amber-900 font-sans block mb-1"><i class="fa-solid fa-lightbulb text-amber-600 mr-1"></i> 추가 응용 예문:</strong>
+                                <span class="text-slate-800 font-medium">${escapeHtml(err.exampleSentence)}</span>
+                            </div>` : ''}
+                        </div>
+                    `;
+                    errorCardsList.appendChild(card);
+                });
+            }
+
+            // 4. Natural Suggestions
+            naturalSuggestionsList.innerHTML = '';
+            const suggestions = data.naturalSuggestions || [];
+            if (suggestions.length === 0) {
+                naturalSuggestionsList.innerHTML = `<p class="text-xs text-slate-400">추가 대안이 제공되지 않았습니다.</p>`;
+            } else {
+                suggestions.forEach((sug, i) => {
+                    const item = document.createElement('div');
+                    item.className = "p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 flex items-start justify-between gap-2";
+                    item.innerHTML = `
+                        <div class="flex items-start gap-2">
+                            <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[11px] shrink-0 mt-0.5">${i+1}</span>
+                            <span class="font-medium leading-relaxed">${escapeHtml(sug)}</span>
+                        </div>
+                        <button onclick="copyToClipboard('${escapeHtmlForJs(sug)}')" class="text-slate-400 hover:text-blue-600 p-1 shrink-0" title="문장 복사">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    `;
+                    naturalSuggestionsList.appendChild(item);
+                });
+            }
+
+            // 5. Key Learnings
+            keyLearningsList.innerHTML = '';
+            const learnings = data.keyLearnings || [];
+            learnings.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                keyLearningsList.appendChild(li);
+            });
+        }
+
+        // Speech Synthesis (TTS)
+        speakBtn.addEventListener('click', () => {
+            const textToSpeak = correctedTextDisplay.textContent.trim();
+            if (!textToSpeak) return;
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop ongoing
+                const utterance = new SpeechSynthesisUtterance(textToSpeak);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9; // Slightly slower for clarity
+                
+                speakBtn.classList.add('text-blue-600', 'bg-blue-100');
+                utterance.onend = () => {
+                    speakBtn.classList.remove('text-blue-600', 'bg-blue-100');
+                };
+                
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showToast('이 브라우저는 음성 합성을 지원하지 않습니다.', 'warning');
+            }
+        });
+
+        // Copy Corrected Text
+        copyCorrectedBtn.addEventListener('click', () => {
+            const text = correctedTextDisplay.textContent.trim();
+            if (text) {
+                copyToClipboard(text);
+            }
+        });
+
+        // Copy Helper
+        function copyToClipboard(str) {
+            const temp = document.createElement('textarea');
+            temp.value = str;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('클립보드에 복사되었습니다!', 'success');
+            } catch (err) {
+                showToast('복사에 실패했습니다.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // History Management
+        function saveToHistory(originalText, resultData) {
+            const historyItem = {
+                id: Date.now(),
+                date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                original: originalText,
+                score: resultData.overallScore,
+                data: resultData
+            };
+            
+            // Unshift and keep top 10
+            historyArray.unshift(historyItem);
+            if (historyArray.length > 10) historyArray.pop();
+
+            localStorage.setItem('grammar_history', JSON.stringify(historyArray));
+            renderHistoryUI();
+        }
+
+        function renderHistoryUI() {
+            if (historyArray.length === 0) {
+                historyList.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6">최근 검사한 문장이 여기에 저장됩니다.</p>`;
+                return;
+            }
+
+            historyList.innerHTML = '';
+            historyArray.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "p-2 rounded-lg bg-slate-50 hover:bg-blue-50/60 border border-slate-100 transition-colors cursor-pointer flex items-center justify-between text-xs";
+                div.innerHTML = `
+                    <div class="truncate max-w-[210px]" title="${escapeHtml(item.original)}">
+                        <span class="font-medium text-slate-700 block truncate">${escapeHtml(item.original)}</span>
+                        <span class="text-[10px] text-slate-400">${item.date}</span>
+                    </div>
+                    <span class="font-bold text-[11px] px-1.5 py-0.5 rounded ${item.score >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                        ${item.score}점
+                    </span>
+                `;
+                div.addEventListener('click', () => {
+                    inputText.value = item.original;
+                    updateCounter();
+                    currentAnalysisResult = item.data;
+                    emptyState.classList.add('hidden');
+                    loadingState.classList.add('hidden');
+                    resultsContainer.classList.remove('hidden');
+                    renderAnalysisResult(item.data);
+                });
+                historyList.appendChild(div);
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            historyArray = [];
+            localStorage.removeItem('grammar_history');
+            renderHistoryUI();
+            showToast('기록이 삭제되었습니다.', 'success');
+        });
+
+        // Toast Notification Helper
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = msg;
+
+            if (type === 'success') {
+                toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-base";
+            } else if (type === 'warning') {
+                toastIcon.className = "fa-solid fa-triangle-exclamation text-amber-400 text-base";
+            } else {
+                toastIcon.className = "fa-solid fa-circle-exclamation text-rose-400 text-base";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // HTML Escape Helper
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeHtmlForJs(str) {
+            if (!str) return '';
+            return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            updateCounter();
+            renderHistoryUI();
+            initApiKeyManagement();
+        });
+
+        // API Key Management Logic
+        function initApiKeyManagement() {
+            const savedKey = localStorage.getItem('gemini_api_key') || '';
+            if (savedKey) {
+                apiKeyInput.value = savedKey;
+                updateApiBadge(true);
+            } else {
+                updateApiBadge(false);
+            }
+
+            // Toggle Banner
+            apiKeyToggleBtn.addEventListener('click', () => {
+                apiKeyBanner.classList.toggle('hidden');
+                if (!apiKeyBanner.classList.contains('hidden')) {
+                    apiKeyInput.focus();
+                }
+            });
+
+            // Save Key
+            saveApiKeyBtn.addEventListener('click', () => {
+                const val = apiKeyInput.value.trim();
+                if (val) {
+                    localStorage.setItem('gemini_api_key', val);
+                    updateApiBadge(true);
+                    showToast('API 키가 저장되었습니다.', 'success');
+                } else {
+                    localStorage.removeItem('gemini_api_key');
+                    updateApiBadge(false);
+                    showToast('API 키가 삭제되었습니다.', 'warning');
+                }
+                apiKeyBanner.classList.add('hidden');
+            });
+
+            // Remove Key
+            removeApiKeyBtn.addEventListener('click', () => {
+                localStorage.removeItem('gemini_api_key');
+                apiKeyInput.value = '';
+                updateApiBadge(false);
+                showToast('API 키가 삭제되었습니다. (기본 환경 사용)', 'warning');
+            });
+
+            // Toggle Password Masking
+            toggleMaskBtn.addEventListener('click', () => {
+                const isPassword = apiKeyInput.type === 'password';
+                apiKeyInput.type = isPassword ? 'text' : 'password';
+                toggleMaskBtn.innerHTML = isPassword 
+                    ? '<i class="fa-regular fa-eye-slash text-xs"></i>' 
+                    : '<i class="fa-regular fa-eye text-xs"></i>';
+            });
+        }
+
+        function updateApiBadge(hasCustomKey) {
+            if (hasCustomKey) {
+                apiStatusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200";
+                apiStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500 mr-1.5 animate-pulse"></span> 커스텀 API 키 사용 중`;
+            } else {
+                apiStatusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+                apiStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span> Gemini AI 작동 중`;
+            }
+        }
+    </script>
+</body>
+</html>
